@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Recorrido 360 – Demo rápida</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- PSV v5 UMD -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photo-sphere-viewer@5/dist/photo-sphere-viewer.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/photo-sphere-viewer@5/dist/photo-sphere-viewer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/photo-sphere-viewer@5/dist/plugins/markers.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/photo-sphere-viewer@5/dist/plugins/gyroscope.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/photo-sphere-viewer@5/dist/plugins/stereo.js"></script>
+  <style>
+    html,body{height:100%;margin:0;background:#0b1220;color:#e5e7eb;font-family:system-ui,Segoe UI,Roboto,Inter,sans-serif}
+    #viewer{width:100%;height:100%;position:fixed;inset:0}
+    .fab{position:fixed;right:10px;bottom:10px;display:flex;gap:8px;z-index:6}
+    .btn{background:#0ea5e9;color:#fff;border:0;border-radius:10px;padding:8px 10px;font-size:13px}
+  </style>
+</head>
+<body>
+  <div id="viewer"></div>
+  <div class="fab">
+    <button class="btn" onclick="app.toggleAuto()">Autorrot</button>
+    <button class="btn" onclick="app.startGyro()">Giroscopio</button>
+    <button class="btn" onclick="app.enterVR()">Gafas</button>
+  </div>
+
+<script>
+  // API simple
+  window.app = {};
+  const PSV = window.PhotoSphereViewer;
+  const rad = d => d * Math.PI / 180;
+
+  const NODES = {
+    A: { srcs: [
+      'https://pannellum.org/images/alma.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/2/26/Cerro_Paranal_--_ESO%2C_360x180-panorama_%28equirectangular_projection%29.jpg'
+    ], caption: 'Nodo A · Punto 1' },
+    B: { srcs: [
+      'https://pannellum.org/images/cerro-toco-0.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/8/87/360%C2%B0_Panorama_of_Easter_Island%2C_Ahu_Tongariki.jpg'
+    ], caption: 'Nodo B · Punto 2' }
+  };
+
+  function tryImage(u){return new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(u);i.onerror=()=>rej(u);i.src=u;});}
+  async function pickFirstWorking(arr){for(const u of arr){try{return await tryImage(u);}catch{}}throw new Error('No URL');}
+
+  const viewer = new PSV.Viewer({
+    container: document.getElementById('viewer'),
+    panorama: null, caption: '',
+    navbar: ['zoom','fullscreen','gyroscope','stereo'],
+    mousewheel:true, touchmoveTwoFingers:true, defaultYaw:'0deg',
+    autorotateDelay:1000, autorotateSpeed:'0.5rpm',
+    plugins: [[PSV.MarkersPlugin,{}],[PSV.GyroscopePlugin,{touchmove:true}],[PSV.StereoPlugin,{}]],
+  });
+  const markers = viewer.getPlugin(PSV.MarkersPlugin);
+  const gyro    = viewer.getPlugin(PSV.GyroscopePlugin);
+  const stereo  = viewer.getPlugin(PSV.StereoPlugin);
+
+  const ARROW_SVG = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(14,165,233,0.95)"/><stop offset="100%" stop-color="rgba(14,165,233,0.2)"/></radialGradient></defs><circle cx="50" cy="70" r="22" fill="url(#g)"/><path d="M50 20 L62 44 H38 Z" fill="white"/></svg>');
+
+  function addArrow({ id, yawDeg, pitchDeg, to, toYaw=0, toPitch=0 }) {
+    markers.addMarker({ id, image:'data:image/svg+xml;utf8,'+ARROW_SVG, width:70, height:70, anchor:'center',
+      tooltip:'Avanzar', longitude:rad(yawDeg), latitude:rad(pitchDeg), data:{to,toYaw,toPitch}});
+  }
+
+  async function loadNode(key, lookYaw=0, lookPitch=0) {
+    const node = NODES[key]; if(!node) return;
+    const src = await pickFirstWorking(node.srcs);
+    await viewer.setPanorama(src, { caption: node.caption, transition:{ duration:700 } });
+    viewer.rotate({ yaw: rad(lookYaw), pitch: rad(lookPitch) });
+    markers.clearMarkers();
+    if (key==='A') addArrow({ id:'AtoB', yawDeg:0,   pitchDeg:15, to:'B', toYaw:180 });
+    if (key==='B') addArrow({ id:'BtoA', yawDeg:180, pitchDeg:15, to:'A', toYaw:0   });
+  }
+
+  markers.on('select-marker', (_e, m)=>{ if(m?.data?.to) loadNode(m.data.to, m.data.toYaw, m.data.toPitch); });
+  loadNode('A',0,0);
+
+  let autoOn = true;
+  window.app.toggleAuto = ()=>{ autoOn=!autoOn; viewer[autoOn?'startAutorotate':'stopAutorotate'](); };
+  window.app.startGyro  = async ()=>{ try{ await gyro.start(); }catch(e){ alert('Giroscopio no disponible.'); } };
+  window.app.enterVR    = ()=>{ try{ stereo.enter(); }catch(e){ alert('Modo VR no disponible.'); } };
+
+  // Nota: sensores/VR van mejor bajo HTTPS o localhost.
+</script>
+</body>
+</html>
