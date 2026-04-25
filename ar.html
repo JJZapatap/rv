@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+  <title>Holograma AR - UNIMAGDALENA Cyberpunk</title>
+  
+  <!-- 1. Importamos la magia: A-Frame y AR.js -->
+  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+
+  <style>
+    /* 2. La Interfaz HUD (Heads Up Display) sobre la cámara */
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #000; /* Fondo negro puro mientras carga la cámara */
+    }
+
+    /* Panel de control holográfico flotante */
+    .hud-container {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 400px;
+      background: rgba(0, 10, 25, 0.7);
+      border: 1px solid #00f3ff;
+      border-radius: 12px;
+      padding: 15px;
+      z-index: 1000; /* Asegura que esté por encima de la cámara */
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.4), inset 0 0 10px rgba(0, 85, 255, 0.4);
+      backdrop-filter: blur(5px);
+      text-align: center;
+    }
+
+    h1 {
+      color: #00f3ff;
+      font-size: 1.2rem;
+      margin: 0 0 10px 0;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px #00f3ff;
+    }
+
+    /* Botón de pura energía */
+    .btn-cyber {
+      background: #001845;
+      color: #fff;
+      border: 2px solid #00f3ff;
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+    }
+
+    .btn-cyber:active {
+      background: #00f3ff;
+      color: #000;
+      box-shadow: 0 0 30px #00f3ff;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 3. Interfaz Gráfica (UI) -->
+  <div class="hud-container">
+    <h1>Holograma Activo</h1>
+    <button class="btn-cyber" id="btn-action">⚡ Sobrecargar Núcleo</button>
+  </div>
+
+  <!-- 4. La Escena de Realidad Aumentada -->
+  <!-- arjs: configura el motor; vr-mode-ui: quita el botón VR por defecto -->
+  <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" vr-mode-ui="enabled: false">
+    
+    <!-- 5. El Marcador (Target). Usamos el clásico marcador 'Hiro' -->
+    <a-marker preset="hiro">
+      
+      <!-- 6. Nuestro Objeto 3D Futurista: Un "Torus Knot" brillante -->
+      <!-- Le damos color azul cibernético, emisión de luz y animación de rotación continua -->
+      <a-torus-knot 
+        id="hologram"
+        position="0 1 0" 
+        radius="0.5" 
+        radius-tubular="0.1" 
+        p="2" q="3"
+        color="#0055ff" 
+        material="emissive: #00f3ff; emissiveIntensity: 0.8; wireframe: true"
+        animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear">
+      </a-torus-knot>
+
+      <!-- Una base brillante debajo del holograma -->
+      <a-cylinder position="0 0.1 0" radius="1" height="0.05" color="#001845" material="opacity: 0.5; transparent: true"></a-cylinder>
+
+    </a-marker>
+
+    <!-- 7. La Cámara del usuario -->
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <!-- 8. La Lógica (JavaScript) -->
+  <script>
+    // Seleccionamos el holograma y el botón
+    const hologram = document.getElementById('hologram');
+    const btnAction = document.getElementById('btn-action');
+    let isOverloaded = false;
+
+    // Le damos interactividad desde la web al objeto 3D
+    btnAction.addEventListener('click', () => {
+      if (!isOverloaded) {
+        // Estado: Sobrecargado (Rojo/Magenta eléctrico, gira muy rápido)
+        hologram.setAttribute('material', 'emissive: #ff0055; wireframe: false');
+        hologram.setAttribute('color', '#ff00aa');
+        hologram.setAttribute('animation', 'property: rotation; to: 0 360 360; loop: true; dur: 1000; easing: linear');
+        btnAction.innerText = "❄️ Estabilizar";
+        btnAction.style.borderColor = "#ff0055";
+        btnAction.style.boxShadow = "0 0 20px #ff0055";
+      } else {
+        // Estado: Normal (Cian eléctrico, modo wireframe elegante)
+        hologram.setAttribute('material', 'emissive: #00f3ff; wireframe: true; emissiveIntensity: 0.8');
+        hologram.setAttribute('color', '#0055ff');
+        hologram.setAttribute('animation', 'property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear');
+        btnAction.innerText = "⚡ Sobrecargar Núcleo";
+        btnAction.style.borderColor = "#00f3ff";
+        btnAction.style.boxShadow = "0 0 10px rgba(0, 243, 255, 0.2)";
+      }
+      isOverloaded = !isOverloaded;
+    });
+  </script>
+
+</body>
+</html>
